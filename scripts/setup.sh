@@ -85,6 +85,39 @@ if $NEED_YTDLP || $NEED_FFMPEG; then
     echo ""
 fi
 
+# Keep extractors fresh when yt-dlp is missing/stale (YouTube breaks often).
+# Non-fatal: a failed upgrade should not block the rest of setup.
+STALE_DAYS="${YTDLP_STALE_DAYS:-14}"
+NEED_TOOL_REFRESH=false
+if $NEED_YTDLP || $NEED_FFMPEG; then
+    NEED_TOOL_REFRESH=true
+elif command -v yt-dlp &>/dev/null; then
+    YTDLP_VER="$(yt-dlp --version 2>/dev/null || true)"
+    if [[ "$YTDLP_VER" =~ ^([0-9]{4})\.([0-9]{2})\.([0-9]{2}) ]]; then
+        STAMP="${BASH_REMATCH[1]}-${BASH_REMATCH[2]}-${BASH_REMATCH[3]}"
+        if VER_EPOCH=$(date -j -f "%Y-%m-%d" "$STAMP" "+%s" 2>/dev/null) || \
+           VER_EPOCH=$(date -d "$STAMP" "+%s" 2>/dev/null); then
+            NOW_EPOCH=$(date "+%s")
+            AGE_DAYS=$(( (NOW_EPOCH - VER_EPOCH) / 86400 ))
+            if [ "$AGE_DAYS" -gt "$STALE_DAYS" ]; then
+                echo "⚠️  yt-dlp is ${AGE_DAYS}d old — refreshing system tools..."
+                NEED_TOOL_REFRESH=true
+            else
+                echo "✓ yt-dlp is current ($YTDLP_VER)"
+            fi
+        fi
+    fi
+fi
+
+if $NEED_TOOL_REFRESH; then
+    if bash "$(dirname "$0")/update-tools.sh"; then
+        echo "✓ System tools refreshed"
+    else
+        echo "⚠️  Tool refresh skipped or failed — run later: npm run update:tools"
+    fi
+    echo ""
+fi
+
 # ---------------------------------------------------------------------------
 # Install Node dependencies
 # ---------------------------------------------------------------------------

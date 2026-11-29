@@ -325,6 +325,16 @@ WHISPER_PYTHON_BIN="C:\\Users\\YourName\\project\\.venv\\Scripts\\python.exe"
 
 </details>
 
+## Keeping yt-dlp fresh
+
+YouTube changes player JS often. Stale `yt-dlp` is the most common local download/caption failure.
+
+```bash
+npm run update:tools
+```
+
+This upgrades `yt-dlp`, `ffmpeg`, and `deno` via your package manager (Homebrew / apt / dnf / pacman). `npm run setup` also refreshes them. `npm run test:setup` warns when `yt-dlp` is older than 14 days.
+
 ## Verifying Your Setup
 
 After setup, verify everything is wired up correctly:

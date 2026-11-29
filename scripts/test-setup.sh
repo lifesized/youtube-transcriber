@@ -67,9 +67,33 @@ else
 fi
 
 if command -v yt-dlp &>/dev/null; then
-    pass "yt-dlp found"
+    YTDLP_VER=$(yt-dlp --version 2>/dev/null || true)
+    if [ -n "$YTDLP_VER" ]; then
+        pass "yt-dlp found ($YTDLP_VER)"
+    else
+        pass "yt-dlp found"
+    fi
+    # Soft age check: version stamps look like 2026.11.23 or 2026.11.24.232653
+    STALE_DAYS="${YTDLP_STALE_DAYS:-14}"
+    if [[ "$YTDLP_VER" =~ ^([0-9]{4})\.([0-9]{2})\.([0-9]{2}) ]]; then
+        STAMP="${BASH_REMATCH[1]}-${BASH_REMATCH[2]}-${BASH_REMATCH[3]}"
+        if VER_EPOCH=$(date -j -f "%Y-%m-%d" "$STAMP" "+%s" 2>/dev/null) || \
+           VER_EPOCH=$(date -d "$STAMP" "+%s" 2>/dev/null); then
+            NOW_EPOCH=$(date "+%s")
+            AGE_DAYS=$(( (NOW_EPOCH - VER_EPOCH) / 86400 ))
+            if [ "$AGE_DAYS" -gt "$STALE_DAYS" ]; then
+                warn "yt-dlp is ${AGE_DAYS}d old (threshold ${STALE_DAYS}d) — run: npm run update:tools"
+            fi
+        fi
+    fi
 else
     fail "yt-dlp not found — install via your package manager"
+fi
+
+if command -v deno &>/dev/null; then
+    pass "deno found ($(deno --version 2>/dev/null | head -1 | awk '{print $2}'))"
+else
+    warn "deno not found — yt-dlp may need it for YouTube JS challenges (npm run update:tools)"
 fi
 echo ""
 
