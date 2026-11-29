@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-29
+
+### Added
+- **Send to Cartewei Places** (extension, YTT-472) — on a YouTube video page (watch, Shorts, youtu.be), the side panel can open Cartewei Places' share page with the video link in a new tab. Off by default; turn it on under Settings > Connectors > Cartewei Places. An optional "Places address" points it at a local Places dev server. No Cartewei sign-in or keys live in the extension.
+
+### Removed
+- The extension no longer lists the old "cartewei" cloud connector (YTT-392, canceled) if the cloud returns it.
+
 ## 2026-11-28
 
 ### Added

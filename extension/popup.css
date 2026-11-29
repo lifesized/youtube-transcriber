@@ -2423,3 +2423,73 @@ body::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.04);
   color: var(--text);
 }
+
+/* Cartewei Places connector (YTT-472). Secondary action under the page state;
+   reuses the Settings section + destinations-row/toggle primitives. Edge ring
+   via inset shadow, hover via translucent overlay (docs/VISUAL-RULES.md). */
+.places-action {
+  margin: 10px 0 14px;
+}
+.places-action[hidden] {
+  display: none;
+}
+.btn-places {
+  width: 100%;
+  height: 36px;
+  border: none;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.btn-places:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+.btn-places:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--border), 0 0 0 2px rgba(255, 255, 255, 0.20);
+}
+.settings-places {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.settings-places .destinations-row {
+  padding-left: 0;
+  padding-right: 0;
+}
+.settings-places .destinations-row:hover {
+  background: none;
+}
+.settings-places-url {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+.settings-places-url[hidden] {
+  display: none;
+}
+.settings-places-url-label {
+  font-size: 11px;
+  color: var(--muted-3);
+}
+.settings-places-url input {
+  height: 30px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--text);
+  font-size: 12px;
+}
+.settings-places-url input:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--border-hover);
+}

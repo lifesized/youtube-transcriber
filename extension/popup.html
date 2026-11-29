@@ -5,6 +5,7 @@
   <script defer src="panel-diagnostics.js"></script>
   <link rel="stylesheet" href="popup.css">
   <link rel="stylesheet" href="setup-link.css">
+  <script defer src="places-link.js"></script>
   <script defer src="popup.js"></script>
 </head>
 <body>
@@ -141,6 +142,13 @@
       <button class="btn-retry" id="btnRetry">Retry</button>
     </div>
 
+    <!-- Cartewei Places (YTT-472). Shown only on a YouTube video page when
+         the connector is on in Settings. Opens Places' share page in a new
+         tab; sign-in happens in Places. -->
+    <div id="placesAction" class="places-action" hidden>
+      <button type="button" class="btn-places" id="btnSendToPlaces">Send to Cartewei Places</button>
+    </div>
+
     <!-- Recent Transcripts -->
     <div id="recentSection" class="recent-section" hidden>
       <div class="section-label">Recent</div>
@@ -200,6 +208,20 @@
             <div class="provider-picker-menu" id="providerPickerMenu" hidden></div>
           </div>
         </div>
+      </div>
+      <div id="placesSection" class="settings-places">
+        <div class="section-label section-label-subsection">Connectors</div>
+        <div class="destinations-row">
+          <div class="destinations-row-text">
+            <span class="destinations-row-name">Cartewei Places</span>
+            <span class="destinations-row-status">Adds "Send to Cartewei Places" on YouTube videos</span>
+          </div>
+          <button type="button" role="switch" aria-checked="false" aria-label="Cartewei Places" class="destinations-toggle" id="placesToggle"><span class="destinations-toggle-thumb"></span></button>
+        </div>
+        <label class="settings-places-url" id="placesBaseUrlRow" hidden>
+          <span class="settings-places-url-label">Places address</span>
+          <input type="url" id="placesBaseUrlInput" placeholder="https://cartewei-places.vercel.app" spellcheck="false" autocomplete="off" />
+        </label>
       </div>
     </div>
 

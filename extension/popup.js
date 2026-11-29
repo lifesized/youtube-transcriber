@@ -196,6 +196,11 @@ const el = {
   obsidianAdvUriRow: null,
   obsidianAdvUriInput: null,
   popupToast: document.getElementById("popupToast"),
+  placesAction: document.getElementById("placesAction"),
+  btnSendToPlaces: document.getElementById("btnSendToPlaces"),
+  placesToggle: document.getElementById("placesToggle"),
+  placesBaseUrlRow: document.getElementById("placesBaseUrlRow"),
+  placesBaseUrlInput: document.getElementById("placesBaseUrlInput"),
 };
 
 const panelScriptReadyAt = performance.now();
@@ -227,6 +232,10 @@ function showPopupToast(message, kind = "info") {
 }
 
 let pageInfo = null;
+// Cartewei Places connector state (YTT-472). Declared up here because
+// showState() reads it via refreshPlacesButton().
+let placesEnabled = false;
+let placesBaseUrl = "";
 let progressTimer = null;
 let justCompletedId = null;
 let pollInterval = null;
@@ -857,8 +866,11 @@ async function fetchDestinations() {
       if (res?.success && res.data?.ok) {
         // Drop Obsidian if the cloud list includes it — the client-side
         // entry is authoritative.
+        // Also drop the old "cartewei" cloud connector (YTT-392, canceled):
+        // it posted transcripts to the old Cartewei ingest route. Cartewei Places replaces it
+        // with the share-page button below (YTT-472).
         cloudAdapters = (res.data.destinations || []).filter(
-          (d) => d.adapterId !== "obsidian-scheme"
+          (d) => d.adapterId !== "obsidian-scheme" && d.adapterId !== "cartewei"
         );
         cloudReady = true;
       } else {
@@ -1593,6 +1605,7 @@ function showState(name) {
     const elem = el[`state${s}`];
     if (elem) elem.hidden = s !== name;
   }
+  refreshPlacesButton();
   // Hide recent list only when offline / signed out — there's nothing to
   // show without auth. The NotYoutube state (user on YouTube but not on a
   // watch page, e.g. homepage / search / channel grid) keeps the Recent
@@ -1915,6 +1928,7 @@ function showCompletedAndReturn(completedId) {
 // ---------------------------------------------------------------------------
 
 async function showQueuePrompt(transcribingUrl) {
+  refreshPlacesButton();
   if (!pageInfo?.videoId) {
     el.queuePrompt.hidden = true;
     return;
@@ -2977,6 +2991,7 @@ async function showSettingsView() {
   el.queuePrompt.hidden = true;
   el.queueList.hidden = true;
   el.settingsPanel.hidden = false;
+  refreshPlacesButton();
   el.btnNavSettings.classList.add("active");
   el.btnNavLibrary.classList.remove("active");
   // Re-probe native host on Settings open so fresh installs are detected
@@ -3432,6 +3447,85 @@ async function migrateExistingSelfHostedUser() {
   }
 }
 migrateExistingSelfHostedUser();
+
+// ---------------------------------------------------------------------------
+// Cartewei Places connector (YTT-472)
+// ---------------------------------------------------------------------------
+// v0: opens Places' share page with the video URL in a new tab. No Cartewei
+// credentials here; sign-in happens in Places. Off by default.
+
+function refreshPlacesButton() {
+  if (!el.placesAction) return;
+  el.placesAction.hidden = !shouldShowPlacesButton({
+    enabled: placesEnabled,
+    pageUrl: pageInfo?.url,
+    settingsOpen: isSettingsOpen(),
+  });
+}
+
+function applyPlacesSettingsUI() {
+  if (el.placesToggle) {
+    el.placesToggle.setAttribute("aria-checked", placesEnabled ? "true" : "false");
+    el.placesToggle.classList.toggle("is-on", placesEnabled);
+  }
+  if (el.placesBaseUrlRow) el.placesBaseUrlRow.hidden = !placesEnabled;
+  if (el.placesBaseUrlInput && document.activeElement !== el.placesBaseUrlInput) {
+    el.placesBaseUrlInput.value = placesBaseUrl;
+  }
+}
+
+async function loadPlacesSettings() {
+  try {
+    const stored = await chrome.storage.sync.get([PLACES_ENABLED_KEY, PLACES_BASE_URL_KEY]);
+    placesEnabled = stored[PLACES_ENABLED_KEY] === true;
+    placesBaseUrl = typeof stored[PLACES_BASE_URL_KEY] === "string" ? stored[PLACES_BASE_URL_KEY] : "";
+  } catch {
+    placesEnabled = false;
+    placesBaseUrl = "";
+  }
+  applyPlacesSettingsUI();
+  refreshPlacesButton();
+}
+
+if (el.btnSendToPlaces) {
+  el.btnSendToPlaces.addEventListener("click", () => {
+    const shareUrl = buildPlacesShareUrl(pageInfo?.url, {
+      baseUrl: placesBaseUrl,
+      title: pageInfo?.title,
+    });
+    if (shareUrl) openNextToCurrentTab(shareUrl);
+  });
+}
+
+if (el.placesToggle) {
+  el.placesToggle.addEventListener("click", async () => {
+    placesEnabled = !placesEnabled;
+    applyPlacesSettingsUI();
+    await chrome.storage.sync.set({ [PLACES_ENABLED_KEY]: placesEnabled });
+  });
+}
+
+if (el.placesBaseUrlInput) {
+  el.placesBaseUrlInput.addEventListener("change", async () => {
+    const raw = el.placesBaseUrlInput.value.trim();
+    if (!raw) {
+      placesBaseUrl = "";
+      await chrome.storage.sync.remove(PLACES_BASE_URL_KEY);
+      return;
+    }
+    // Store the cleaned origin; an unusable value falls back to production.
+    placesBaseUrl = normalizePlacesBaseUrl(raw);
+    el.placesBaseUrlInput.value = placesBaseUrl;
+    await chrome.storage.sync.set({ [PLACES_BASE_URL_KEY]: placesBaseUrl });
+  });
+}
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "sync") return;
+  if (changes[PLACES_ENABLED_KEY] || changes[PLACES_BASE_URL_KEY]) loadPlacesSettings();
+});
+
+loadPlacesSettings();
 
 // Start with latency fix (YTT-456)
 if (typeof requestIdleCallback === "function") {
