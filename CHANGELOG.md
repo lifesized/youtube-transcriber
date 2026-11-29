@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-28
+
+### Added
+- **`npm run update:tools`** — upgrades local `yt-dlp`, `ffmpeg`, and `deno` via the system package manager. `npm run setup` refreshes them too; `npm run test:setup` warns when `yt-dlp` is more than 14 days old.
+
 ## 2026-10-20
 
 ### Changed

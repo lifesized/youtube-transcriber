@@ -13,6 +13,7 @@
   },
   "scripts": {
     "setup": "bash scripts/setup.sh",
+    "update:tools": "bash scripts/update-tools.sh",
     "dev": "node scripts/run-with-local-token.js next dev -p 19720 --hostname 127.0.0.1 --webpack",
     "build": "next build",
     "start": "node scripts/run-with-local-token.js next start -p 19720 --hostname 127.0.0.1",
